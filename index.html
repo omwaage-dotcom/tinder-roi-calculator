@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tinder ROI Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: #e0e0e0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  header {
+    text-align: center;
+    padding: 40px 0 30px;
+  }
+
+  header h1 {
+    font-size: 2.8em;
+    font-weight: 900;
+    background: linear-gradient(135deg, #fe3c72, #ff6b6b, #ffa502);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+
+  header .subtitle {
+    font-size: 1.1em;
+    color: #8892b0;
+    font-weight: 400;
+  }
+
+  .card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(10px);
+  }
+
+  .card h2 {
+    font-size: 1.3em;
+    margin-bottom: 20px;
+    color: #fe3c72;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card h2 .icon { font-size: 1.4em; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: 0.85em;
+    color: #8892b0;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .field .hint {
+    font-size: 0.75em;
+    color: #5a6380;
+    font-style: italic;
+    margin-top: -2px;
+  }
+
+  input[type="number"], select {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: #e0e0e0;
+    font-size: 1em;
+    font-family: 'Inter', sans-serif;
+    transition: border-color 0.2s;
+  }
+  input[type="number"]:focus, select:focus {
+    outline: none;
+    border-color: #fe3c72;
+  }
+  input[type="number"]::placeholder { color: #4a5568; }
+
+  select option { background: #1a1a2e; color: #e0e0e0; }
+
+  .calculate-btn {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    font-size: 1.2em;
+    font-weight: 700;
+    font-family: 'Inter', sans-serif;
+    color: #fff;
+    background: linear-gradient(135deg, #fe3c72, #ff6b6b);
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin-top: 10px;
+  }
+  .calculate-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(254,60,114,0.35);
+  }
+
+  /* Results */
+  #results { display: none; }
+
+  .results-header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .results-header h2 {
+    justify-content: center;
+    font-size: 1.6em;
+    color: #ffa502;
+  }
+  .verdict {
+    font-size: 1.1em;
+    color: #8892b0;
+    margin-top: 6px;
+    text-align: center;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+  }
+  .stat-box .stat-value {
+    font-size: 1.8em;
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+  .stat-box .stat-label {
+    font-size: 0.8em;
+    color: #8892b0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .positive { color: #2ed573; }
+  .negative { color: #ff4757; }
+  .neutral { color: #ffa502; }
+
+  .breakdown-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+  .breakdown-table th, .breakdown-table td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.9em;
+  }
+  .breakdown-table th {
+    color: #8892b0;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75em;
+    letter-spacing: 0.5px;
+  }
+  .breakdown-table td:last-child { text-align: right; font-weight: 600; }
+
+  .bar-container {
+    margin-top: 16px;
+  }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .bar-label {
+    width: 160px;
+    font-size: 0.85em;
+    color: #8892b0;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .bar-track {
+    flex: 1;
+    height: 28px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.8s ease;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 0.8em;
+    font-weight: 700;
+    color: #fff;
+    min-width: fit-content;
+    white-space: nowrap;
+  }
+
+  .roast-box {
+    background: rgba(254,60,114,0.08);
+    border: 1px solid rgba(254,60,114,0.2);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 16px;
+    text-align: center;
+  }
+  .roast-box .roast-title {
+    font-size: 0.85em;
+    color: #fe3c72;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .roast-box .roast-text {
+    font-size: 1.05em;
+    color: #e0e0e0;
+    line-height: 1.5;
+  }
+
+  .reset-btn {
+    display: block;
+    margin: 20px auto 0;
+    padding: 10px 30px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #8892b0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9em;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .reset-btn:hover { border-color: #fe3c72; color: #fe3c72; }
+
+  .divider {
+    height: 1px;
+    background: rgba(255,255,255,0.06);
+    margin: 20px 0;
+  }
+
+  footer {
+    text-align: center;
+    padding: 30px 0;
+    color: #4a5568;
+    font-size: 0.8em;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>Tinder ROI Calculator</h1>
+    <p class="subtitle">Because your love life deserves the same rigor as your investment portfolio.</p>
+  </header>
+
+  <!-- INPUT SECTION -->
+  <div id="inputs">
+
+    <div class="card">
+      <h2><span class="icon">📱</span> Tinder Activity</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Months on Tinder</label>
+          <input type="number" id="months" min="1" value="12" placeholder="12">
+        </div>
+        <div class="field">
+          <label>Tinder Subscription</label>
+          <select id="subscription">
+            <option value="0">Free (peasant tier)</option>
+            <option value="14.99">Tinder Plus ($14.99/mo)</option>
+            <option value="29.99" selected>Tinder Gold ($29.99/mo)</option>
+            <option value="39.99">Tinder Platinum ($39.99/mo)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Extra Boosts Purchased / Month ($)</label>
+          <input type="number" id="boosts" min="0" value="10" placeholder="0">
+        </div>
+        <div class="field">
+          <label>Total Matches</label>
+          <input type="number" id="matches" min="0" value="85" placeholder="50">
+        </div>
+        <div class="field">
+          <label>Matches That Replied</label>
+          <input type="number" id="replies" min="0" value="30" placeholder="20">
+        </div>
+        <div class="field">
+          <label>Total First Dates</label>
+          <input type="number" id="dates" min="0" value="12" placeholder="8">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon">💸</span> Average Date Costs</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Dinner / Food ($)</label>
+          <input type="number" id="costDinner" min="0" value="65" placeholder="50">
+        </div>
+        <div class="field">
+          <label>Drinks ($)</label>
+          <input type="number" id="costDrinks" min="0" value="35" placeholder="30">
+        </div>
+        <div class="field">
+          <label>Transport / Uber ($)</label>
+          <input type="number" id="costTransport" min="0" value="20" placeholder="15">
+        </div>
+        <div class="field">
+          <label>Grooming / Outfit Prep ($)</label>
+          <div class="hint">Haircut, cologne, new shirt you didn't need...</div>
+          <input type="number" id="costGrooming" min="0" value="15" placeholder="10">
+        </div>
+        <div class="field">
+          <label>Avg Hours Per Date (incl. prep)</label>
+          <input type="number" id="hoursPerDate" min="0.5" step="0.5" value="4" placeholder="3">
+        </div>
+        <div class="field">
+          <label>Your Hourly Rate ($)</label>
+          <div class="hint">What your time is worth / what you earn per hour</div>
+          <input type="number" id="hourlyRate" min="0" value="40" placeholder="35">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon">🎯</span> Outcomes</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Dates That Led to "Success" 😏</label>
+          <input type="number" id="hookups" min="0" value="3" placeholder="2">
+        </div>
+        <div class="field">
+          <label>Short Relationships (1-6 months)</label>
+          <input type="number" id="shortRel" min="0" value="1" placeholder="0">
+        </div>
+        <div class="field">
+          <label>Long Relationships (6+ months)</label>
+          <input type="number" id="longRel" min="0" value="0" placeholder="0">
+        </div>
+        <div class="field">
+          <label>Second Dates</label>
+          <input type="number" id="secondDates" min="0" value="5" placeholder="3">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon">📈</span> Alternative Investment</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Index Fund Annual Return (%)</label>
+          <input type="number" id="indexReturn" min="0" step="0.1" value="10" placeholder="10">
+        </div>
+        <div class="field">
+          <label>Alternative Fun Activity ($/outing)</label>
+          <div class="hint">Bowling, gym, gaming, etc.</div>
+          <input type="number" id="altActivity" min="0" value="25" placeholder="20">
+        </div>
+      </div>
+    </div>
+
+    <button class="calculate-btn" onclick="calculate()">
+      Calculate My Romantic ROI
+    </button>
+
+  </div>
+
+  <!-- RESULTS SECTION -->
+  <div id="results">
+
+    <div class="card">
+      <div class="results-header">
+        <h2><span class="icon">📊</span> The Damage Report</h2>
+        <p class="verdict" id="verdict"></p>
+      </div>
+
+      <div class="stat-grid" id="topStats"></div>
+
+      <div class="divider"></div>
+      <h2 style="color:#ffa502;font-size:1.1em;margin-bottom:12px;">Cost Breakdown</h2>
+      <table class="breakdown-table" id="breakdownTable"></table>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon">📉</span> Conversion Funnel</h2>
+      <p style="color:#8892b0;font-size:0.9em;margin-bottom:14px;">Your dating pipeline, visualized like the sales funnel it unfortunately is.</p>
+      <div class="bar-container" id="funnel"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon">💰</span> The Opportunity Cost</h2>
+      <p style="color:#8892b0;font-size:0.9em;margin-bottom:14px;">What if you'd invested in literally anything else?</p>
+      <div class="stat-grid" id="oppStats"></div>
+      <div class="bar-container" id="oppBars"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="icon">🏆</span> Efficiency Metrics</h2>
+      <div class="stat-grid" id="effStats"></div>
+    </div>
+
+    <div class="card">
+      <div id="roastSection"></div>
+    </div>
+
+    <button class="reset-btn" onclick="reset()">Run It Again (Cope Harder)</button>
+  </div>
+
+</div>
+
+<footer>
+  Built with love, disappointment, and compound interest calculations.<br>
+  Not financial or romantic advice. Consult a therapist and/or a financial advisor.
+</footer>
+
+<script>
+function val(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function fmt(n) { return '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function fmtInt(n) { return n.toLocaleString('en-US'); }
+function pct(n) { return n.toFixed(1) + '%'; }
+
+function calculate() {
+  // Gather inputs
+  const months = val('months') || 1;
+  const subCost = val('subscription');
+  const boosts = val('boosts');
+  const matches = val('matches');
+  const replies = val('replies');
+  const dates = val('dates');
+
+  const costDinner = val('costDinner');
+  const costDrinks = val('costDrinks');
+  const costTransport = val('costTransport');
+  const costGrooming = val('costGrooming');
+  const hoursPerDate = val('hoursPerDate');
+  const hourlyRate = val('hourlyRate');
+
+  const hookups = val('hookups');
+  const shortRel = val('shortRel');
+  const longRel = val('longRel');
+  const secondDates = val('secondDates');
+
+  const indexReturn = val('indexReturn');
+  const altActivity = val('altActivity');
+
+  // --- Calculations ---
+  const totalSubCost = subCost * months;
+  const totalBoosts = boosts * months;
+  const tinderCost = totalSubCost + totalBoosts;
+
+  const costPerDate = costDinner + costDrinks + costTransport + costGrooming;
+  const totalDateCost = costPerDate * dates;
+  const totalTimeCost = hoursPerDate * dates * hourlyRate;
+
+  // Swiping time: estimate ~30 min/day of swiping/messaging
+  const swipeHours = months * 30 * 0.5; // 30 days * 0.5 hr
+  const swipeTimeCost = swipeHours * hourlyRate;
+
+  const totalHardCost = tinderCost + totalDateCost;
+  const totalWithTime = totalHardCost + totalTimeCost + swipeTimeCost;
+
+  const totalPositiveOutcomes = hookups + shortRel + longRel;
+  const costPerSuccess = totalPositiveOutcomes > 0 ? totalHardCost / totalPositiveOutcomes : Infinity;
+  const costPerSuccessWithTime = totalPositiveOutcomes > 0 ? totalWithTime / totalPositiveOutcomes : Infinity;
+
+  const costPerDate_ = dates > 0 ? totalHardCost / dates : 0;
+  const costPerMatch = matches > 0 ? tinderCost / matches : 0;
+
+  // Funnel rates
+  const replyRate = matches > 0 ? (replies / matches * 100) : 0;
+  const dateRate = replies > 0 ? (dates / replies * 100) : 0;
+  const successRate = dates > 0 ? (totalPositiveOutcomes / dates * 100) : 0;
+  const overallConversion = matches > 0 ? (totalPositiveOutcomes / matches * 100) : 0;
+
+  // Opportunity cost: monthly investment at annual return
+  const monthlyReturn = Math.pow(1 + indexReturn / 100, 1/12) - 1;
+  let investmentValue = 0;
+  const monthlyDateSpend = totalHardCost / months;
+  for (let i = 0; i < months; i++) {
+    investmentValue = (investmentValue + monthlyDateSpend) * (1 + monthlyReturn);
+  }
+  const investmentGain = investmentValue - totalHardCost;
+
+  // Alternative activities
+  const altOutings = totalHardCost / (altActivity || 1);
+
+  // Fun alternative items
+  const ps5s = totalHardCost / 500;
+  const flights = totalHardCost / 350;
+  const therapySessions = totalHardCost / 150;
+
+  // Per-hookup premium
+  const hookupPremium = hookups > 0 ? totalHardCost / hookups : Infinity;
+
+  // Relationship value estimate (tongue in cheek)
+  // Assign "value": hookup = $200, short rel = $2000, long rel = $10000
+  const perceivedValue = hookups * 200 + shortRel * 2000 + longRel * 10000;
+  const roi = totalHardCost > 0 ? ((perceivedValue - totalHardCost) / totalHardCost * 100) : 0;
+
+  // --- Render Results ---
+  document.getElementById('inputs').style.display = 'none';
+  document.getElementById('results').style.display = 'block';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+
+  // Verdict
+  let verdictText = '';
+  if (roi > 50) verdictText = 'Against all odds, your love life is actually profitable. Suspicious.';
+  else if (roi > 0) verdictText = 'Technically positive ROI. Your CFO would still have questions.';
+  else if (roi > -50) verdictText = 'Slightly negative ROI. Could be worse. Could also be a lot better.';
+  else if (roi > -80) verdictText = 'Significantly negative ROI. The S&P 500 would like a word.';
+  else if (totalPositiveOutcomes === 0) verdictText = 'Zero outcomes. You have funded the restaurant industry single-handedly.';
+  else verdictText = 'Catastrophic ROI. Your money had a better chance in a casino.';
+  document.getElementById('verdict').textContent = verdictText;
+
+  // Top stats
+  const roiClass = roi >= 0 ? 'positive' : 'negative';
+  document.getElementById('topStats').innerHTML = `
+    <div class="stat-box">
+      <div class="stat-value negative">${fmt(totalHardCost)}</div>
+      <div class="stat-label">Total Spent (Hard Cash)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value neutral">${fmt(totalWithTime)}</div>
+      <div class="stat-label">Total incl. Time Value</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value ${roiClass}">${roi.toFixed(1)}%</div>
+      <div class="stat-label">Romance ROI</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value ${totalPositiveOutcomes > 0 ? 'neutral' : 'negative'}">${totalPositiveOutcomes > 0 ? fmt(costPerSuccess) : '∞'}</div>
+      <div class="stat-label">Cost Per "Success"</div>
+    </div>
+  `;
+
+  // Breakdown table
+  document.getElementById('breakdownTable').innerHTML = `
+    <tr><th>Category</th><th style="text-align:right">Amount</th></tr>
+    <tr><td>Tinder Subscription (${months} months)</td><td>${fmt(totalSubCost)}</td></tr>
+    <tr><td>Boosts & Super Likes</td><td>${fmt(totalBoosts)}</td></tr>
+    <tr><td>Dinner / Food (${dates} dates)</td><td>${fmt(costDinner * dates)}</td></tr>
+    <tr><td>Drinks</td><td>${fmt(costDrinks * dates)}</td></tr>
+    <tr><td>Transport / Uber</td><td>${fmt(costTransport * dates)}</td></tr>
+    <tr><td>Grooming & Outfit Prep</td><td>${fmt(costGrooming * dates)}</td></tr>
+    <tr><td style="font-weight:700">Total Hard Costs</td><td style="font-weight:700;color:#ff4757">${fmt(totalHardCost)}</td></tr>
+    <tr><td style="color:#8892b0">Time on Dates (${(hoursPerDate * dates).toFixed(0)}h @ ${fmt(hourlyRate)}/hr)</td><td style="color:#8892b0">${fmt(totalTimeCost)}</td></tr>
+    <tr><td style="color:#8892b0">Time Swiping/Messaging (~${swipeHours.toFixed(0)}h)</td><td style="color:#8892b0">${fmt(swipeTimeCost)}</td></tr>
+    <tr><td style="font-weight:700">Grand Total (incl. time)</td><td style="font-weight:700;color:#ffa502">${fmt(totalWithTime)}</td></tr>
+  `;
+
+  // Funnel
+  const funnelData = [
+    { label: 'Matches', value: matches, color: '#fe3c72' },
+    { label: 'Got a Reply', value: replies, color: '#ff6b6b' },
+    { label: 'First Dates', value: dates, color: '#ffa502' },
+    { label: 'Second Dates', value: secondDates, color: '#ffd32a' },
+    { label: 'Hookups', value: hookups, color: '#2ed573' },
+    { label: 'Short Relationships', value: shortRel, color: '#1e90ff' },
+    { label: 'Long Relationships', value: longRel, color: '#7c4dff' },
+  ];
+  const maxFunnel = Math.max(...funnelData.map(d => d.value), 1);
+  document.getElementById('funnel').innerHTML = funnelData.map(d => {
+    const w = Math.max((d.value / maxFunnel) * 100, d.value > 0 ? 8 : 2);
+    return `<div class="bar-row">
+      <span class="bar-label">${d.label}</span>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${w}%;background:${d.color}">${d.value}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Opportunity cost
+  document.getElementById('oppStats').innerHTML = `
+    <div class="stat-box">
+      <div class="stat-value positive">${fmt(investmentValue)}</div>
+      <div class="stat-label">S&P 500 Portfolio Value</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value positive">${fmt(investmentGain)}</div>
+      <div class="stat-label">Pure Investment Gains</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value neutral">${altOutings.toFixed(0)}</div>
+      <div class="stat-label">Fun Outings Instead</div>
+    </div>
+  `;
+
+  const oppData = [
+    { label: 'Spent on Dating', value: totalHardCost, color: '#ff4757' },
+    { label: 'If Invested (S&P 500)', value: investmentValue, color: '#2ed573' },
+    { label: `PS5 Consoles`, value: ps5s, isCount: true, unit: '', color: '#1e90ff' },
+    { label: 'Round-trip Flights', value: flights, isCount: true, unit: '', color: '#ffa502' },
+    { label: 'Therapy Sessions', value: therapySessions, isCount: true, unit: '', color: '#7c4dff' },
+  ];
+  const maxOpp = Math.max(totalHardCost, investmentValue, 1);
+  document.getElementById('oppBars').innerHTML = oppData.map(d => {
+    if (d.isCount) {
+      return `<div class="bar-row">
+        <span class="bar-label">${d.label}</span>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${Math.min(d.value / 20 * 100, 100)}%;background:${d.color}">${d.value.toFixed(1)}</div>
+        </div>
+      </div>`;
+    }
+    const w = Math.max((d.value / maxOpp) * 100, 4);
+    return `<div class="bar-row">
+      <span class="bar-label">${d.label}</span>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${w}%;background:${d.color}">${fmt(d.value)}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Efficiency stats
+  const matchToDatePct = matches > 0 ? (dates / matches * 100) : 0;
+  const costPerMinOfSuccess = hookups > 0 ? totalHardCost / (hookups * 30) : Infinity; // assume 30 min avg, lol
+  document.getElementById('effStats').innerHTML = `
+    <div class="stat-box">
+      <div class="stat-value neutral">${fmt(costPerDate_)}</div>
+      <div class="stat-label">Cost Per First Date</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value neutral">${fmt(costPerMatch)}</div>
+      <div class="stat-label">Cost Per Match (Tinder only)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value ${overallConversion > 5 ? 'positive' : 'negative'}">${pct(overallConversion)}</div>
+      <div class="stat-label">Match → Success Rate</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value ${matchToDatePct > 20 ? 'positive' : 'negative'}">${pct(matchToDatePct)}</div>
+      <div class="stat-label">Match → Date Rate</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value ${successRate > 25 ? 'positive' : 'negative'}">${pct(successRate)}</div>
+      <div class="stat-label">Date → Success Rate</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-value negative">${costPerMinOfSuccess === Infinity ? '∞' : fmt(costPerMinOfSuccess)}</div>
+      <div class="stat-label">Cost Per Minute of Intimacy*</div>
+    </div>
+  `;
+
+  // Roast section
+  const roasts = generateRoasts(roi, totalHardCost, totalPositiveOutcomes, hookups, dates, matches, replies, costPerSuccess, investmentValue, months, therapySessions, overallConversion, costPerMinOfSuccess);
+  document.getElementById('roastSection').innerHTML = `
+    <div class="roast-box">
+      <div class="roast-title">Analyst Commentary</div>
+      <div class="roast-text">${roasts.join('<br><br>')}</div>
+    </div>
+    <p style="text-align:center;color:#4a5568;font-size:0.75em;margin-top:12px;">*Generous estimate. We are not accepting disputes at this time.</p>
+  `;
+}
+
+function generateRoasts(roi, totalSpent, outcomes, hookups, dates, matches, replies, costPerSuccess, investmentValue, months, therapySessions, overallConversion, costPerMin) {
+  const roasts = [];
+
+  if (outcomes === 0) {
+    roasts.push(`You spent ${fmt(totalSpent)} and got exactly zero outcomes. Tinder's shareholders thank you for your service.`);
+    roasts.push(`The good news: with ${fmt(totalSpent)} in therapy (${therapySessions.toFixed(0)} sessions), you might figure out why.`);
+  } else if (roi < -70) {
+    roasts.push(`With an ROI of ${roi.toFixed(1)}%, your dating strategy underperformed a savings account, a mattress, and arguably a slot machine.`);
+  } else if (roi < -30) {
+    roasts.push(`Your romance portfolio returned ${roi.toFixed(1)}%. If this were a hedge fund, investors would be filing lawsuits.`);
+  } else if (roi >= 0) {
+    roasts.push(`Positive ROI? Either you're extremely efficient, or you were extremely generous with the "success" criteria.`);
+  }
+
+  if (costPerSuccess !== Infinity && costPerSuccess > 500) {
+    roasts.push(`At ${fmt(costPerSuccess)} per positive outcome, you're paying luxury escort prices for the Tinder experience. Minus the guarantee.`);
+  }
+
+  if (overallConversion < 2) {
+    roasts.push(`A ${overallConversion.toFixed(1)}% match-to-success rate means roughly ${Math.round(1/overallConversion * 100)} swipes per meaningful interaction. Even cold callers do better.`);
+  }
+
+  if (dates > 0 && hookups === 0) {
+    roasts.push(`${dates} dates. Zero hookups. You are either incredibly principled or spectacularly unlucky. The data does not distinguish.`);
+  }
+
+  if (matches > 0 && replies < matches * 0.2) {
+    roasts.push(`Only ${((replies/matches)*100).toFixed(0)}% of your matches replied. Your opening line may need a peer review.`);
+  }
+
+  if (investmentValue > totalSpent * 1.15) {
+    roasts.push(`Had you invested in the S&P 500 instead, you'd have ${fmt(investmentValue)} right now. Lonely, sure. But ${fmt(investmentValue - totalSpent)} richer.`);
+  }
+
+  if (months >= 12 && outcomes <= 1) {
+    roasts.push(`${months} months, ${outcomes} outcome${outcomes === 1 ? '' : 's'}. At this rate, arranged marriages are looking like a market-efficient alternative.`);
+  }
+
+  if (costPerMin !== Infinity && costPerMin > 50) {
+    roasts.push(`At ${fmt(costPerMin)} per minute of intimacy, you're operating well above market rates in every jurisdiction.`);
+  }
+
+  if (roasts.length === 0) {
+    roasts.push("Your numbers are surprisingly reasonable. Either you're doing well or you're lying on the inputs.");
+  }
+
+  return roasts;
+}
+
+function reset() {
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('inputs').style.display = 'block';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+</script>
+
+</body>
+</html>
